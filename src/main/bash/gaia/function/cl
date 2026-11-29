@@ -10,14 +10,18 @@
 # Arguments are taken literally, including `--`. Call `cl-get-opts` first, which removes the `--` that ends
 # the options.
 cl-get-args() {
-  [[ ! ${1+x} ]] && { echo "shell-error-fn -e2 $FUNCNAME missing argument: \\\`ARG_NAME\\\`"; return 2; }
+  [[ ! ${1+x} ]] && {
+    echo "shell-error-fn -e2 $FUNCNAME missing argument: \\\`ARG_NAME\\\`"
+    return 2
+  }
 
   local result=""
   local arg_name; for arg_name in "$@"; do
     local use_arg_name=${arg_name,,} # Lowercase
-    [[ $result ]] && result="$result; "
-    result="$result[[ ! \${1+x} ]] && shell-error -e2 missing argument: \\\`$arg_name\\\`; \
-        unset $use_arg_name; $use_arg_name=\$1; shift 1"
+    [[ $result ]] && result+="; "
+    result+="[[ ! \${1+x} ]] && "
+    result+="shell-error -e2 missing argument: \\\`$arg_name\\\`; "
+    result+="unset $use_arg_name; $use_arg_name=\$1; shift 1"
   done
   echo $result
 }
@@ -30,20 +34,23 @@ cl-get-args() {
 # Arguments are taken literally, including `--`. Call `cl-get-opts-fn` first, which removes the `--` that
 # ends the options.
 cl-get-args-fn() {
-  [[ ! ${1+x} ]] && { \
-    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`FUNC_NAME\\\`; return 2"; return 2; \
+  [[ ! ${1+x} ]] && {
+    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`FUNC_NAME\\\`; return 2"
+    return 2
   }
   local func_name=$1; shift 1
-  [[ ! ${1+x} ]] && { \
-    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`ARG_NAME\\\`; return 2"; return 2; \
+  [[ ! ${1+x} ]] && {
+    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`ARG_NAME\\\`; return 2"
+    return 2
   }
 
   local result=""
   local arg_name; for arg_name in "$@"; do
     local use_arg_name=${arg_name,,} # Lowercase
-    [[ $result ]] && result="$result; "
-    result="$result[[ ! \${1+x} ]] && { shell-error-fn -r2 \"$func_name\" missing argument: \\\`$arg_name\\\`; return 2; }; \
-        local $use_arg_name; $use_arg_name=\$1; shift 1"
+    [[ $result ]] && result+="; "
+    result+="[[ ! \${1+x} ]] && "
+    result+="{ shell-error-fn -r2 \"$func_name\" missing argument: \\\`$arg_name\\\`; return 2; }; "
+    result+="local $use_arg_name; $use_arg_name=\$1; shift 1"
   done
   echo $result
 }
@@ -56,7 +63,10 @@ cl-get-args-fn() {
 # stay positional, even if they start with `-`. As the value of an option, as in `-m --`, `--` does not end
 # the options.
 cl-get-opts() {
-  [[ ! ${1+x} ]] && { echo "shell-error-fn -e2 $FUNCNAME missing argument: \\\`OPT_STRING\\\`"; return 2; }
+  [[ ! ${1+x} ]] && {
+    echo "shell-error-fn -e2 $FUNCNAME missing argument: \\\`OPT_STRING\\\`"
+    return 2
+  }
   local opt_string=$1; shift 1
 
   # Collect options, which ones take an argument?
@@ -85,8 +95,14 @@ cl-get-opts() {
     # The caller evals our output, so `OPTARG` must be quoted or it would be executed
     printf -v quoted %q "$OPTARG"
 
-    [[ $opt == \? ]] && { echo "shell-error -e2 invalid option: \\\`-$quoted\\\`"; return 2; }
-    [[ $opt == : ]] && { echo "shell-error -e2 option \\\`-$quoted\\\` requires an argument"; return 2; }
+    [[ $opt == \? ]] && {
+      echo "shell-error -e2 invalid option: \\\`-$quoted\\\`"
+      return 2
+    }
+    [[ $opt == : ]] && {
+      echo "shell-error -e2 option \\\`-$quoted\\\` requires an argument"
+      return 2
+    }
     local takes_arg=${map[$opt]}
     if [[ $found == 0 ]]; then
       result="$result;"
@@ -111,12 +127,14 @@ cl-get-opts() {
 # stay positional, even if they start with `-`. As the value of an option, as in `-m --`, `--` does not end
 # the options.
 cl-get-opts-fn() {
-  [[ ! ${1+x} ]] && { \
-    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`FUNC_NAME\\\`; return 2"; return 2; \
+  [[ ! ${1+x} ]] && {
+    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`FUNC_NAME\\\`; return 2"
+    return 2
   }
   local func_name=$1; shift 1
-  [[ ! ${1+x} ]] && { \
-    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`OPT_STRING\\\`; return 2"; return 2; \
+  [[ ! ${1+x} ]] && {
+    echo "shell-error-fn -r2 $FUNCNAME missing argument: \\\`OPT_STRING\\\`; return 2"
+    return 2
   }
   local opt_string=$1; shift 1
 
@@ -149,8 +167,14 @@ cl-get-opts-fn() {
     # The caller evals our output, so `OPTARG` must be quoted or it would be executed
     printf -v quoted %q "$OPTARG"
 
-    [[ $opt == \? ]] && { echo "shell-error-fn -r2 \"$func_name\" invalid option: \\\`-$quoted\\\`; return 2"; return 2; }
-    [[ $opt == : ]] && { echo "shell-error-fn -r2 \"$func_name\" option \\\`-$quoted\\\` requires an argument; return 2"; return 2; }
+    [[ $opt == \? ]] && {
+      echo "shell-error-fn -r2 \"$func_name\" invalid option: \\\`-$quoted\\\`; return 2"
+      return 2
+    }
+    [[ $opt == : ]] && {
+      echo "shell-error-fn -r2 \"$func_name\" option \\\`-$quoted\\\` requires an argument; return 2"
+      return 2
+    }
     local takes_arg=${map[$opt]}
     if [[ $found == 0 ]]; then
       result="$result;"
